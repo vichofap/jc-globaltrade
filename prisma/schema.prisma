@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  password        String
+  name            String
+  phone           String?
+  role            String   @default("CUSTOMER") // CUSTOMER | ADMIN
+  // NONE = solo minorista, PENDING = solicitó mayorista, APPROVED = mayorista aprobado
+  wholesaleStatus String   @default("NONE")
+  businessName    String?
+  taxId           String? // RUC
+  orders          Order[]
+  createdAt       DateTime @default(now())
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  products Product[]
+}
+
+model Product {
+  id              String         @id @default(cuid())
+  name            String
+  slug            String         @unique
+  description     String         @default("")
+  price           Float // precio minorista (unidad)
+  wholesalePrice  Float? // precio mayorista (unidad)
+  wholesaleMinQty Int            @default(10) // cantidad mínima para precio mayorista
+  stock           Int            @default(0)
+  featured        Boolean        @default(false)
+  active          Boolean        @default(true)
+  images          ProductImage[]
+  orderItems      OrderItem[]
+  category        Category       @relation(fields: [categoryId], references: [id])
+  categoryId      String
+  createdAt       DateTime       @default(now())
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  url       String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+  position  Int     @default(0)
+}
+
+// Banner de campaña que se muestra en toda la tienda (ej. Fiestas Patrias)
+model Campaign {
+  id       String    @id @default(cuid())
+  title    String // "¡Festeja las Fiestas Patrias!"
+  message  String // "Usa el código FIESTAS25 y llévate 25% de descuento"
+  code     String? // código sugerido que se muestra en el banner
+  active   Boolean  @default(true)
+  startsAt DateTime
+  endsAt   DateTime
+  createdAt DateTime @default(now())
+}
+
+model DiscountCode {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  percent   Int // porcentaje de descuento, ej. 25
+  maxUses   Int       @default(1) // 1 = código de un solo uso
+  usedCount Int       @default(0)
+  expiresAt DateTime?
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+}
+
+model Order {
+  id             String      @id @default(cuid())
+  user           User        @relation(fields: [userId], references: [id])
+  userId         String
+  items          OrderItem[]
+  subtotal       Float
+  discountCode   String?
+  discountAmount Float       @default(0)
+  total          Float
+  // PENDIENTE | PAGADO | ENVIADO | ENTREGADO | CANCELADO
+  status         String      @default("PENDIENTE")
+  paymentMethod  String // TRANSFERENCIA | CONTRA_ENTREGA | MERCADO_PAGO
+  shippingName   String
+  shippingPhone  String
+  shippingAddress String
+  notes          String?
+  createdAt      DateTime    @default(now())
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId     String
+  product     Product @relation(fields: [productId], references: [id])
+  productId   String
+  name        String // nombre al momento de la compra
+  quantity    Int
+  unitPrice   Float // precio aplicado (minorista o mayorista)
+  isWholesale Boolean @default(false)
+}

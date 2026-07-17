@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <rect width="400" height="400" fill="#f5f5f4"/>
+  <g fill="none" stroke="#d6d3d1" stroke-width="8" stroke-linecap="round">
+    <rect x="120" y="120" width="160" height="160" rx="16"/>
+    <circle cx="165" cy="170" r="14" fill="#d6d3d1" stroke="none"/>
+    <path d="M135 255l50-55 40 40 30-30 30 45"/>
+  </g>
+  <text x="200" y="330" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#a8a29e">Sin foto</text>
+</svg>

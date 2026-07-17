@@ -1,0 +1,15 @@
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+
+# Base de datos local
+prisma/*.db
+prisma/*.db-journal
+
+# Fotos subidas desde el panel de administración
+public/uploads/*
+!public/uploads/.gitkeep
+
+.env
+.env.local
