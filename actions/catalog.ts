@@ -3,6 +3,7 @@
 import { mkdir, writeFile, unlink } from "fs/promises";
 import path from "path";
 import crypto from "crypto";
+import { put, del } from "@vercel/blob";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
@@ -16,19 +17,30 @@ const ALLOWED_IMAGE_TYPES: Record<string, string> = {
   "image/webp": ".webp",
 };
 
+// En Vercel las fotos van a Vercel Blob (BLOB_READ_WRITE_TOKEN);
+// en desarrollo local, a public/uploads/.
+const useBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+
 async function saveImages(formData: FormData, productId: string) {
   const files = formData.getAll("images").filter((f): f is File => f instanceof File && f.size > 0);
   if (files.length === 0) return;
-  await mkdir(UPLOAD_DIR, { recursive: true });
+  if (!useBlob()) await mkdir(UPLOAD_DIR, { recursive: true });
   const existing = await prisma.productImage.count({ where: { productId } });
   let position = existing;
   for (const file of files) {
     const ext = ALLOWED_IMAGE_TYPES[file.type];
     if (!ext) continue;
     const filename = `${crypto.randomUUID()}${ext}`;
-    await writeFile(path.join(UPLOAD_DIR, filename), Buffer.from(await file.arrayBuffer()));
+    let url: string;
+    if (useBlob()) {
+      const blob = await put(`productos/${filename}`, file, { access: "public" });
+      url = blob.url;
+    } else {
+      await writeFile(path.join(UPLOAD_DIR, filename), Buffer.from(await file.arrayBuffer()));
+      url = `/uploads/${filename}`;
+    }
     await prisma.productImage.create({
-      data: { url: `/uploads/${filename}`, productId, position: position++ },
+      data: { url, productId, position: position++ },
     });
   }
 }
@@ -88,7 +100,11 @@ export async function toggleProductAction(productId: string) {
 export async function deleteProductImageAction(imageId: string) {
   await requireAdmin();
   const image = await prisma.productImage.delete({ where: { id: imageId } });
-  await unlink(path.join(process.cwd(), "public", image.url)).catch(() => {});
+  if (image.url.startsWith("http")) {
+    await del(image.url).catch(() => {});
+  } else {
+    await unlink(path.join(process.cwd(), "public", image.url)).catch(() => {});
+  }
   revalidatePath("/admin/productos");
 }
 

@@ -35,16 +35,17 @@ para que el dueño gestione todo sin tocar código.
 ## Stack
 
 - [Next.js 15](https://nextjs.org) (App Router + Server Actions) · React 19
-- [Prisma](https://prisma.io) + SQLite (cambiar a PostgreSQL en producción es un ajuste de una línea)
+- [Prisma](https://prisma.io) + PostgreSQL (Neon en Vercel)
+- Fotos de productos: Vercel Blob en producción, `public/uploads/` en local
 - Tailwind CSS 4
 - Autenticación propia con JWT en cookie httpOnly (`jose` + `bcryptjs`)
 
-## Puesta en marcha
+## Puesta en marcha local
 
 ```bash
 npm install
-cp .env.example .env      # ajustar AUTH_SECRET en producción
-npx prisma db push        # crea la base de datos
+cp .env.example .env      # poner tu DATABASE_URL de PostgreSQL y un AUTH_SECRET
+npx prisma db push        # crea las tablas
 npm run db:seed           # datos de ejemplo + usuario admin
 npm run dev               # http://localhost:3000
 ```
@@ -52,14 +53,30 @@ npm run dev               # http://localhost:3000
 **Usuario administrador de prueba:** `admin@jcglobaltrade.com` / `admin123`
 ⚠️ Cambiar la contraseña antes de salir a producción.
 
+## Deploy en Vercel
+
+1. **Importar el repo**: en Vercel → *Add New → Project* → elegir `jc-globaltrade`.
+   Framework: Next.js (lo detecta solo). La rama de producción debe ser `main`
+   (o configurar otra en *Settings → Git → Production Branch*).
+2. **Base de datos**: en la pestaña *Storage* del proyecto → *Create Database*
+   → **Neon (Postgres)**, plan gratuito. Esto crea la variable `DATABASE_URL`
+   automáticamente.
+3. **Fotos**: en la misma pestaña *Storage* → **Blob**. Esto crea
+   `BLOB_READ_WRITE_TOKEN` automáticamente.
+4. **Variable extra**: en *Settings → Environment Variables* agregar
+   `AUTH_SECRET` con una clave aleatoria larga (`openssl rand -hex 32`).
+5. **Redeploy** para que tome las variables.
+6. **Crear las tablas y datos iniciales** (una sola vez, desde tu PC):
+   copia la `DATABASE_URL` de Neon a tu `.env` local y ejecuta
+   `npx prisma db push && npm run db:seed`.
+7. Listo: la tienda queda en `https://<proyecto>.vercel.app`. Para dominio
+   propio: *Settings → Domains* → agregar `tudominio.pe` y apuntar el DNS
+   donde compraste el dominio.
+
 ## Pendientes sugeridos para producción
 
 1. **Pasarela de pago**: integrar Mercado Pago (o Culqi/Izipay). El checkout ya
    guarda `paymentMethod = MERCADO_PAGO`; falta crear la preferencia de pago y
    el webhook de confirmación que cambie el pedido a `PAGADO`.
-2. **Base de datos**: migrar `datasource` de SQLite a PostgreSQL para el deploy.
-3. **Imágenes**: hoy se guardan en `public/uploads/` (funciona en un VPS).
-   Si se despliega en Vercel u otra plataforma sin disco persistente, mover a
-   Cloudinary o S3.
-4. **Correos**: notificaciones de pedido nuevo y aprobación de mayorista.
-5. **Cambio de contraseña / recuperación** para clientes.
+2. **Correos**: notificaciones de pedido nuevo y aprobación de mayorista.
+3. **Cambio de contraseña / recuperación** para clientes.
